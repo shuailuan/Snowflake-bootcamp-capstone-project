@@ -1,0 +1,4 @@
+pypdf>=5
+requests>=2.31
+snowflake-connector-python>=3.12
+tzdata; sys_platform == "win32"

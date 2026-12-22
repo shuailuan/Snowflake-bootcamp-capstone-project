@@ -1,0 +1,77 @@
+# Cleaning and checking the prices with dbt Core
+
+dbt reads `RAW.DISPATCH_PRICES` and builds the tables that the agent and app will use.
+
+| Model | One row per | Purpose |
+|---|---|---|
+| `stg_dispatch_prices` | raw row | Converts text to dates, times and numbers |
+| `int_prices_checked` | raw row | Applies the rules; keeps every row and why it failed |
+| `fct_dispatch_prices` | grid point and publish time | Valid prices only |
+| `quarantine_prices` | rejected row | Original values and the rule each one broke |
+| `int_watched_prices` | grid point and publish time | Prices at the simulated sites and two reference points |
+| `fct_price_spikes` | grid point and spike | Start, duration, peak, average, national or local |
+| `dim_sites` | simulated site | Generator, tank and diesel cost |
+| `fct_site_decision_inputs` | site and spike | Grid price against diesel cost, in hindsight |
+
+## Set up
+
+Install dbt in its own Python environment, because its packages can clash with Airflow's:
+
+```
+pip install dbt-core dbt-snowflake
+```
+
+The project needs dbt Core 1.8 or later and was tested on 1.12. Add this profile to `~/.dbt/profiles.yml`, outside the repository:
+
+```yaml
+electricity_spikes:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: <your account identifier>
+      user: <your user>
+      private_key_path: <full path to your .p8 key>
+      role: <the role that ran setup.sql>
+      warehouse: CAPSTONE_WH
+      database: CAPSTONE_ENERGY
+      schema: ANALYTICS
+      threads: 4
+```
+
+## Run
+
+Load at least one month of prices first ([steps](ingestion.md)). Then:
+
+```
+dbt debug --project-dir dbt
+dbt build --project-dir dbt
+```
+
+`dbt build` loads the simulated sites, builds the models and runs the tests. Later runs only recheck files that are new or revised.
+
+Volume proof, for the submission:
+
+```sql
+-- One row per grid point and publish time
+SELECT COUNT(*), COUNT(DISTINCT grid_point, published_at)
+FROM CAPSTONE_ENERGY.ANALYTICS.FCT_DISPATCH_PRICES;
+```
+
+## Rules
+
+- **Key:** grid point plus publish time is unique and never null.
+- **Price:** a number from -1,000 to 50,000. Real prices reached NZ$22,071 on 27 July 2026, so a high price is not treated as an error.
+- **Trading period:** must exist on that date. Daylight-saving days have 46 or 50 periods instead of 48.
+- **Nothing lost:** every raw row is either valid or in quarantine.
+
+A unit test, `bad_records_are_rejected_with_a_reason`, feeds in examples of bad records and checks the result.
+
+Prices published more than two minutes before their period starts are kept but marked `is_forecast_price`. They appear to be the forecast the Authority uses when it has no dispatch price. Spikes ignore them.
+
+## Settings to review
+
+In `dbt/dbt_project.yml`:
+
+- `spike_price`: NZ$300 per MWh. This is a starting choice, not an official limit.
+- `diesel_price_per_litre`: NZ$2.00, a placeholder.

@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw
+    database: CAPSTONE_ENERGY
+    schema: RAW
+    tables:
+      - name: dispatch_prices
+        description: Daily dispatch price files as received, with every value kept as text.
+      - name: reports
+        description: One row per weekly report PDF, with the time it could first be read.

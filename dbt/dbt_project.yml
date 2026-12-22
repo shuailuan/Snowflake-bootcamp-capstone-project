@@ -1,0 +1,30 @@
+name: electricity_spikes
+version: "1.0"
+config-version: 2
+profile: electricity_spikes
+require-dbt-version: ">=1.8.0"
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+
+vars:
+  # Real prices in the source files range from -60 to 22,071, so the limits
+  # sit well outside that. A high price alone is not a bad record.
+  min_price: -1000
+  max_price: 50000
+  spike_price: 300
+  embedding_model: snowflake-arctic-embed-l-v2.0-8k
+  # Placeholder. Replace with a realistic bulk diesel price in NZ$ per litre.
+  diesel_price_per_litre: 2.00
+
+models:
+  electricity_spikes:
+    staging:
+      +materialized: view
+    reports:
+      +materialized: table
+    intermediate:
+      +materialized: table
+    marts:
+      +materialized: table

@@ -1,0 +1,43 @@
+version: 2
+
+unit_tests:
+  - name: bad_records_are_rejected_with_a_reason
+    description: Each kind of bad record is caught, and a very high real price is not.
+    model: int_prices_checked
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_dispatch_prices')
+        format: sql
+        rows: |
+          select
+              column1 as source_row_number,
+              '2026-07-27'::date as trading_date,
+              column2 as trading_period,
+              column3::timestamp_ntz as published_at,
+              column4 as grid_point,
+              column5::double as price,
+              'NI' as island,
+              false as is_proxy_price,
+              'a.csv' as source_file,
+              '2026-07-30'::timestamp_ltz as loaded_at,
+              dateadd('minute', 30 * (column2 - 1), '2026-07-26 12:00'::timestamp_ntz) as period_starts_at,
+              '2026-07-27 12:00'::timestamp_ntz as day_ends_at
+          from values
+              (1, 38, '2026-07-27 06:30:10', 'WEL0331', 22070.66),
+              (2, 38, '2026-07-27 06:30:10', 'WEL0331', 22070.66),
+              (3, 38, '2026-07-27 06:35:10', 'WEL0331', null),
+              (4, 38, '2026-07-27 06:40:10', 'WEL0331', 9999999),
+              (5, 49, '2026-07-27 11:59:10', 'WEL0331', 80),
+              (6, 38, null, 'WEL0331', 80),
+              (7, 38, '2026-07-27 06:45:10', null, 80)
+    expect:
+      rows:
+        - {source_row_number: 1, rejection_reason: null}
+        - {source_row_number: 2, rejection_reason: duplicate}
+        - {source_row_number: 3, rejection_reason: missing_or_invalid_price}
+        - {source_row_number: 4, rejection_reason: price_out_of_range}
+        - {source_row_number: 5, rejection_reason: invalid_trading_period}
+        - {source_row_number: 6, rejection_reason: invalid_publish_time}
+        - {source_row_number: 7, rejection_reason: missing_grid_point}

@@ -1,0 +1,3 @@
+-r requirements.txt
+fakesnow>=0.14
+pytest>=8
