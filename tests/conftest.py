@@ -69,7 +69,7 @@ class FakeConnection:
 @pytest.fixture
 def conn():
     with fakesnow.patch():
-        real = snowflake.connector.connect(database="CAPSTONE_ENERGY", schema="RAW")
+        real = snowflake.connector.connect(database="BOOTCAMP", schema="STUDENT_YIMU_CAPSTONE")
         for sql in re.sub(r"--.*", "", SETUP.read_text()).split(";"):
             if sql.strip() and "WAREHOUSE" not in sql:
                 real.cursor().execute(sql)

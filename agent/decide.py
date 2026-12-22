@@ -13,8 +13,8 @@ from datetime import datetime, timedelta
 
 log = logging.getLogger(__name__)
 
-ANALYTICS = "CAPSTONE_ENERGY.ANALYTICS"
-AGENT = "CAPSTONE_ENERGY.AGENT"
+ANALYTICS = "BOOTCAMP.STUDENT_YIMU_CAPSTONE_ANALYTICS"
+AGENT = "BOOTCAMP.STUDENT_YIMU_CAPSTONE_AGENT"
 MODEL = "mistral-large2"
 EMBEDDING_MODEL = "snowflake-arctic-embed-l-v2.0-8k"
 

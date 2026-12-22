@@ -1,6 +1,6 @@
 # Cleaning and checking the prices with dbt Core
 
-dbt reads `RAW.DISPATCH_PRICES` and builds the tables that the agent and app will use.
+dbt reads `DISPATCH_PRICES` and builds the tables that the agent and app will use.
 
 | Model | One row per | Purpose |
 |---|---|---|
@@ -33,9 +33,9 @@ electricity_spikes:
       user: <your user>
       private_key_path: <full path to your .p8 key>
       role: <the role that ran setup.sql>
-      warehouse: CAPSTONE_WH
-      database: CAPSTONE_ENERGY
-      schema: ANALYTICS
+      warehouse: <your warehouse>
+      database: BOOTCAMP
+      schema: STUDENT_YIMU_CAPSTONE_ANALYTICS
       threads: 4
 ```
 
@@ -55,7 +55,7 @@ Volume proof, for the submission:
 ```sql
 -- One row per grid point and publish time
 SELECT COUNT(*), COUNT(DISTINCT grid_point, published_at)
-FROM CAPSTONE_ENERGY.ANALYTICS.FCT_DISPATCH_PRICES;
+FROM BOOTCAMP.STUDENT_YIMU_CAPSTONE_ANALYTICS.FCT_DISPATCH_PRICES;
 ```
 
 ## Rules

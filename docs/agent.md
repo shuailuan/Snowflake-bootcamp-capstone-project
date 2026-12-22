@@ -3,10 +3,10 @@
 The replay sends a past day's prices as if they were arriving now. dbt checks each batch, and the agent acts only if every check passes.
 
 ```
-ingest/replay.py -> RAW.PRICE_EVENTS -> dbt live models and tests -> agent/decide.py
-                                                                  -> AGENT.DECISIONS
-                                                                  -> AGENT.GENERATOR_REQUESTS
-                                                                  -> AGENT.REFUEL_TASKS
+ingest/replay.py -> PRICE_EVENTS -> dbt live models and tests -> agent/decide.py
+                                                                                 -> DECISIONS
+                                                                                 -> GENERATOR_REQUESTS
+                                                                                 -> REFUEL_TASKS
 ```
 
 ## Run
@@ -36,8 +36,8 @@ python -m ingest.replay --day 2026-07-11 --start 18:20 --end 19:10
 See what the agent did:
 
 ```sql
-SELECT * FROM CAPSTONE_ENERGY.AGENT.DECISIONS ORDER BY CREATED_AT DESC;
-SELECT * FROM CAPSTONE_ENERGY.ANALYTICS.QUARANTINE_EVENTS;
+SELECT * FROM BOOTCAMP.STUDENT_YIMU_CAPSTONE_AGENT.DECISIONS ORDER BY CREATED_AT DESC;
+SELECT * FROM BOOTCAMP.STUDENT_YIMU_CAPSTONE_ANALYTICS.QUARANTINE_EVENTS;
 ```
 
 ## How it decides

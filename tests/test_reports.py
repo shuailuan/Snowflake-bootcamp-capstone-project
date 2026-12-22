@@ -85,5 +85,7 @@ def test_a_report_is_saved_once_and_replaced_when_it_changes(conn):
 
     revised = report("a.pdf", datetime(2026, 7, 9, tzinfo=UTC), b"%PDF revised")
     assert reports.save(conn, [revised]) == 1
-    rows = conn.query("SELECT REPORT_FILE, AVAILABLE_AT FROM CAPSTONE_ENERGY.RAW.REPORTS")
+    rows = conn.query(
+        "SELECT REPORT_FILE, AVAILABLE_AT FROM BOOTCAMP.STUDENT_YIMU_CAPSTONE.REPORTS"
+    )
     assert rows == [("a.pdf", datetime(2026, 7, 9))]

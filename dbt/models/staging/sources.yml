@@ -2,8 +2,8 @@ version: 2
 
 sources:
   - name: raw
-    database: CAPSTONE_ENERGY
-    schema: RAW
+    database: BOOTCAMP
+    schema: STUDENT_YIMU_CAPSTONE
     tables:
       - name: dispatch_prices
         description: Daily dispatch price files as received, with every value kept as text.

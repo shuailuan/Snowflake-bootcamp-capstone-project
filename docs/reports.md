@@ -3,7 +3,7 @@
 The Electricity Authority publishes a [weekly trading conduct report](https://www.ea.govt.nz/data-and-insights/trading-conduct-reports/) as a PDF. The agent will use these for context, such as hydro storage and plant outages.
 
 ```
-PDF reports -> ingest/reports.py -> stage RAW.REPORT_FILES and table RAW.REPORTS
+PDF reports -> ingest/reports.py -> stage REPORT_FILES and table REPORTS
             -> dbt: parse pages -> read values -> embed passages
 ```
 
@@ -41,7 +41,7 @@ dbt build --project-dir dbt --exclude stg_report_pages+
 
 ```sql
 SELECT report_file, page_number, page_text
-FROM CAPSTONE_ENERGY.ANALYTICS.FCT_REPORT_PASSAGES
+FROM BOOTCAMP.STUDENT_YIMU_CAPSTONE_ANALYTICS.FCT_REPORT_PASSAGES
 WHERE available_at <= '2024-08-13 17:00:00'  -- 5:00 am on 14 August in New Zealand
 ORDER BY VECTOR_COSINE_SIMILARITY(
     embedding,

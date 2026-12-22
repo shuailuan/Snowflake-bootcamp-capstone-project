@@ -25,7 +25,7 @@ parsed as (
     select
         *,
         ai_parse_document(
-            to_file('@CAPSTONE_ENERGY.RAW.REPORT_FILES', report_file),
+            to_file('@BOOTCAMP.STUDENT_YIMU_CAPSTONE.REPORT_FILES', report_file),
             {'mode': 'OCR', 'page_split': true}
         ) as document
     from reports

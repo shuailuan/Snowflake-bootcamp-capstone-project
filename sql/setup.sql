@@ -1,5 +1,5 @@
--- Run once in a Snowflake worksheet, with a role that can create databases
--- and warehouses. Safe to run again: it never drops or replaces a table.
+-- Run once in a Snowflake worksheet, with a role that can create schemas in BOOTCAMP.
+-- Safe to run again: it never drops or replaces a table.
 
 CREATE SCHEMA IF NOT EXISTS BOOTCAMP.STUDENT_YIMU_CAPSTONE;
 

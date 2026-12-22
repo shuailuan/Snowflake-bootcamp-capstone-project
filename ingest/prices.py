@@ -30,7 +30,7 @@ HEADER = (
     b"TradingDate,TradingPeriod,PublishDateTime,PointOfConnection,"
     b"Island,IsProxyPriceFlag,DollarsPerMegawattHour"
 )
-SCHEMA = "CAPSTONE_ENERGY.RAW"
+SCHEMA = "BOOTCAMP.STUDENT_YIMU_CAPSTONE"
 HISTORY_YEARS = 3
 
 # The demo sends these days as live events, so they must not be loaded as history.

@@ -3,13 +3,13 @@
 The loader copies the Electricity Authority's [daily dispatch price files](https://www.emi.ea.govt.nz/Wholesale/Datasets/DispatchAndPricing/DispatchEnergyPrices) into Snowflake. The files are public and need no API key. Airflow runs the loader, and the same code also runs from the command line.
 
 ```
-daily CSV files -> ingest/prices.py -> Snowflake stage -> RAW.DISPATCH_PRICES
-                                                       -> RAW.PRICE_FILE_LOADS (one row per file)
+daily CSV files -> ingest/prices.py -> Snowflake stage -> DISPATCH_PRICES
+                                                       -> PRICE_FILE_LOADS (one row per file)
 ```
 
 ## Set up
 
-1. Run [`sql/setup.sql`](../sql/setup.sql) in a Snowflake worksheet.
+1. Run [`sql/setup.sql`](../sql/setup.sql) in a Snowflake worksheet. It creates two schemas in the `BOOTCAMP` database: `STUDENT_YIMU_CAPSTONE` for source data and `STUDENT_YIMU_CAPSTONE_AGENT` for the agent. dbt adds a third, `STUDENT_YIMU_CAPSTONE_ANALYTICS`.
 2. Install the packages, in the same Python environment as Airflow:
 
    ```
@@ -24,7 +24,7 @@ daily CSV files -> ingest/prices.py -> Snowflake stage -> RAW.DISPATCH_PRICES
    user = "<your user>"
    authenticator = "SNOWFLAKE_JWT"
    private_key_file = "<full path to your .p8 key>"
-   warehouse = "CAPSTONE_WH"
+   warehouse = "<your warehouse>"
    role = "<the role that ran setup.sql>"
    ```
 
