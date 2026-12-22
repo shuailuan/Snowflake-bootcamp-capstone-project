@@ -40,17 +40,8 @@ prices as (
 checked as (
     select
         *,
-        case
-            when grid_point is null then 'missing_grid_point'
-            when published_at is null then 'invalid_publish_time'
-            when trading_date is null then 'invalid_trading_date'
-            when trading_period is null
-                or trading_period < 1
-                or period_starts_at >= day_ends_at then 'invalid_trading_period'
-            when price is null then 'missing_or_invalid_price'
-            when price not between {{ var('min_price') }} and {{ var('max_price') }}
-                then 'price_out_of_range'
-        end as failed_rule
+        {{ failed_price_rule() }} as failed_rule,
+        {{ is_forecast_price() }} as is_forecast_price
     from prices
 ),
 
@@ -82,9 +73,7 @@ select
     numbered.grid_point,
     numbered.island,
     numbered.is_proxy_price,
-    -- Normal prices appear up to about 80 seconds before their period. Earlier ones
-    -- are the forecast the Authority uses when it has no dispatch price.
-    numbered.published_at < dateadd('minute', -2, numbered.period_starts_at) as is_forecast_price,
+    numbered.is_forecast_price,
     numbered.price,
     case
         when numbered.failed_rule is not null then numbered.failed_rule

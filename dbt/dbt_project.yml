@@ -24,6 +24,9 @@ models:
       +materialized: view
     reports:
       +materialized: table
+    live:
+      +materialized: view
+      +tags: ["live"]
     intermediate:
       +materialized: table
     marts:
