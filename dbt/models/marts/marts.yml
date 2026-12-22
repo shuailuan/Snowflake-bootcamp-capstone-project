@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: fct_dispatch_prices
+    description: Valid prices. One row per grid point and publish time.
+    columns:
+      - name: grid_point
+        data_tests: [not_null]
+      - name: published_at
+        description: Time the price was published, in UTC.
+        data_tests: [not_null]
+      - name: price
+        description: NZ$ per MWh.
+        data_tests: [not_null]
+      - name: is_forecast_price
+        description: True when the price is a forecast fallback, not a dispatch price.
+
+  - name: quarantine_prices
+    description: Rejected rows with their original values and the rule they broke.
+
+  - name: fct_price_spikes
+    description: One row per grid point and unbroken run of prices at or above the spike price.
+    columns:
+      - name: spike_id
+        data_tests: [unique, not_null]
+      - name: duration_minutes
+        data_tests: [not_null]
+
+  - name: dim_sites
+    description: Simulated sites. These are not real businesses.
+    columns:
+      - name: site_id
+        data_tests: [unique, not_null]
+
+  - name: fct_site_decision_inputs
+    description: One row per simulated site and spike.
+    columns:
+      - name: site_spike_id
+        data_tests: [unique, not_null]

@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: raw
+    database: BOOTCAMP
+    schema: STUDENT_YIMU_CAPSTONE
+    tables:
+      - name: dispatch_prices
+        description: Daily dispatch price files as received, with every value kept as text.
+      - name: reports
+        description: One row per weekly report PDF, with the time it could first be read.
+      - name: price_events
+        description: Prices sent one publish time at a time by the replay, kept as text.

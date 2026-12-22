@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: fct_live_prices
+    description: Replayed prices that passed the checks.
+    columns:
+      - name: price
+        data_tests: [not_null]
+      - name: published_at
+        data_tests: [not_null]
+  - name: quarantine_events
+    description: Replayed rows that failed a check, with their original values.
+  - name: fct_live_site_status
+    description: Latest price and current spike at each simulated site. The agent reads this.
+    columns:
+      - name: diesel_cost_per_mwh
+        data_tests: [not_null]

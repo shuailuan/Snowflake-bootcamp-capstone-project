@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: stg_report_pages
+    description: Text of each report page, from Snowflake's AI_PARSE_DOCUMENT.
+  - name: stg_report_facts
+    description: One row per report, with values read from its text and their page numbers.
+    columns:
+      - name: report_file
+        data_tests: [unique, not_null]
+      - name: available_at
+        description: When the report could first be read, in UTC.
+        data_tests: [not_null]
+  - name: fct_report_passages
+    description: One embedded passage per page of each report that passed its checks.
+    columns:
+      - name: passage_id
+        data_tests: [unique, not_null]
+      - name: embedding
+        data_tests: [not_null]
+  - name: quarantine_reports
+    description: Reports that could not be parsed or failed a check. The agent never sees them.
+
+unit_tests:
+  - name: report_values_are_read_with_their_page
+    description: Uses wording from real 2024 and 2026 reports.
+    model: stg_report_facts
+    given:
+      - input: ref('stg_report_pages')
+        rows:
+          - {report_file: a.pdf, page_number: 1, page_text: "5 August 2024 Trading conduct report 28 July- 3 August 2024 Market monitoring weekly report"}
+          - {report_file: a.pdf, page_number: 2, page_text: "National controlled hydro storage decreased to around 58% of historical average. (a) the average wholesale spot price across all nodes was $521/MWh"}
+          - {report_file: a.pdf, page_number: 9, page_text: "storage was ~36% nominally full and ~57% of the historical average"}
+          - {report_file: b.pdf, page_number: 1, page_text: "Trading conduct report 28 June-4 July 2026 Market monitoring weekly report"}
+          - {report_file: b.pdf, page_number: 2, page_text: "storage has decreased to 85% nominally full and is 126% of the historical average for this time of year."}
+          - {report_file: b.pdf, page_number: 3, page_text: "The average spot price for the week was $1,067/MWh, an increase"}
+          - {report_file: c.pdf, page_number: 1, page_text: "Trading conduct report 5-11 July 2026"}
+    expect:
+      rows:
+        - {report_file: a.pdf, report_week: "28 July- 3 August 2024", hydro_storage_pct_of_average: 58, hydro_storage_page: 2, average_price: 521, average_price_page: 2, rejection_reason: null}
+        - {report_file: b.pdf, report_week: "28 June-4 July 2026", hydro_storage_pct_of_average: 126, hydro_storage_page: 2, average_price: 1067, average_price_page: 3, rejection_reason: null}
+        - {report_file: c.pdf, report_week: "5-11 July 2026", hydro_storage_pct_of_average: null, hydro_storage_page: null, average_price: null, average_price_page: null, rejection_reason: hydro_storage_not_found}
