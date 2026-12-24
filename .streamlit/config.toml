@@ -1,0 +1,13 @@
+[server]
+# Only this computer can open the app, because it can approve generator requests.
+address = "localhost"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#257de0"
+
+[client]
+toolbarMode = "viewer"

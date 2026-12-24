@@ -12,3 +12,4 @@ logs/
 airflow/*
 !airflow/dags/
 .snowflake/
+.streamlit/secrets.toml

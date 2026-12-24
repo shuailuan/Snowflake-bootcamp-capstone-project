@@ -33,7 +33,7 @@ This sends one price update every 30 seconds. Change the pace with `--seconds`. 
 python -m ingest.replay --day 2026-07-11 --start 18:20 --end 19:10
 ```
 
-See what the agent did:
+Watch it in the [app](app.md), or see what the agent did in SQL:
 
 ```sql
 SELECT * FROM BOOTCAMP.STUDENT_YIMU_CAPSTONE_AGENT.DECISIONS ORDER BY CREATED_AT DESC;

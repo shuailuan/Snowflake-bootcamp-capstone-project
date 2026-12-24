@@ -68,6 +68,7 @@ select
     measured.emitted_at,
     measured.price,
     measured.is_spike,
+    {{ var('spike_price') }} as spike_price,
     measured.run_started_at as spike_started_at,
     measured.run_peak_price as peak_price,
     datediff('second', measured.run_started_at, measured.published_at) / 60.0 as spike_minutes,

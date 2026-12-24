@@ -12,8 +12,7 @@ Prices and market reports are real, from the [Electricity Authority](https://www
 | Cleaning, tests, quarantine and spikes in dbt | `dbt/` | [Run dbt](docs/dbt.md) |
 | Weekly PDF reports, parsed and embedded | `ingest/`, `dbt/models/reports/` | [Load reports](docs/reports.md) |
 | Live replay and the agent | `ingest/`, `dbt/models/live/`, `agent/` | [Run the agent](docs/agent.md) |
-
-Still to build: the Streamlit app.
+| Streamlit app: live prices, approvals and history | `app/` | [Run the app](docs/app.md) |
 
 ## Start here
 
@@ -23,6 +22,7 @@ You need Python 3.11 or later, a Snowflake account and dbt Core. Airflow is opti
 2. Build and test the price models with [dbt](docs/dbt.md).
 3. Load the [weekly reports](docs/reports.md).
 4. Replay a spike and [run the agent](docs/agent.md).
+5. Open the [app](docs/app.md). It also works before the other steps are done.
 
 Keep credentials out of this repository. Both guides use settings files in your home folder.
 
