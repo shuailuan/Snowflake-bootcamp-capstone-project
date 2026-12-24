@@ -4,6 +4,38 @@ A Snowflake, dbt and Airflow project for the DataExpert Snowflake bootcamp capst
 
 Prices and market reports are real, from the [Electricity Authority](https://www.ea.govt.nz/data-and-insights/). The sites, generators and fuel tanks are simulated.
 
+## Architecture
+
+```mermaid
+flowchart TD
+    prices["Daily price files<br/>(CSV)"]
+    reports["Weekly market reports<br/>(PDF)"]
+    past["One past day<br/>of prices"]
+    raw[("Source tables<br/>and files")]
+    checks{"dbt models<br/>and tests"}
+    good[("Checked prices, spikes<br/>and report passages")]
+    bad[("Quarantine")]
+    agent["Agent: fixed rules,<br/>then a language model"]
+    log[("Decisions, requests<br/>and refuel tasks")]
+    app["Streamlit app"]
+    person(["Person"])
+
+    prices -->|"Airflow, daily"| raw
+    reports -->|"Airflow, weekly"| raw
+    past -->|"replayed as live"| raw
+    raw --> checks
+    checks -->|"passes"| good
+    checks -->|"fails, with a reason"| bad
+    good -->|"only if every live test passes"| agent
+    agent --> log
+    good --> app
+    bad --> app
+    log <-->|"history and approvals"| app
+    app <-->|"approve or reject"| person
+```
+
+Cylinders are Snowflake tables. The files come from the Electricity Authority.
+
 ## What works today
 
 | Part | Folder | Guide |
