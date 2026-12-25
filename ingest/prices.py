@@ -25,7 +25,8 @@ from urllib3.util import Retry
 
 log = logging.getLogger(__name__)
 
-BASE_URL = "https://www.emi.ea.govt.nz/Wholesale/Datasets/DispatchAndPricing/DispatchEnergyPrices"
+BASE_URL = "https://emidatasets.blob.core.windows.net/publicdata/Datasets/Wholesale/DispatchAndPricing/DispatchEnergyPrices"
+
 HEADER = (
     b"TradingDate,TradingPeriod,PublishDateTime,PointOfConnection,"
     b"Island,IsProxyPriceFlag,DollarsPerMegawattHour"
