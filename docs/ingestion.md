@@ -44,6 +44,8 @@ Run [`sql/checks.sql`](../sql/checks.sql). Expect 30 loaded files and 2,053,362 
 
 If you copy `price_ingest.py` to another DAGs folder instead, set `CAPSTONE_HOME` to the repository's path. If Airflow runs in Docker, the container also needs the repository, the packages, `connections.toml` and the key.
 
+On Windows, files mounted into Docker always look writable by others, and the connector refuses to read `connections.toml`. Set `CAPSTONE_SKIP_CONFIG_PERMISSIONS_CHECK=1` in the container's environment to skip that check. Mount the folder read-only.
+
 **Without Airflow:** this does the same work.
 
 ```

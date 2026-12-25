@@ -219,7 +219,11 @@ def connect():
     import snowflake.connector
 
     name = os.getenv("CAPSTONE_CONNECTION", "capstone")
-    return snowflake.connector.connect(connection_name=name)
+    # Windows folders mounted into Docker always look writable by others, so containers skip this check.
+    skip = os.getenv("CAPSTONE_SKIP_CONFIG_PERMISSIONS_CHECK") == "1"
+    return snowflake.connector.connect(
+        connection_name=name, unsafe_skip_config_file_permissions_check=skip
+    )
 
 
 def main() -> None:
