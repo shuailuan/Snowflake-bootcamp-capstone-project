@@ -1,6 +1,6 @@
 site_id,site_name,grid_point,load_mw,generator_mw,tank_litres,fuel_litres,reserve_litres,litres_per_kwh
 S01,Simulated Auckland cold store,OTA2201,1.2,1.0,10000,8000,1500,0.27
-S02,Simulated Wellington data centre,WEL0331,2.0,1.5,12000,2500,1500,0.27
+S02,Simulated Wellington data centre,CPK0331,2.0,1.5,12000,2500,1500,0.27
 S03,Simulated Blenheim food plant,BLN0331,0.8,0.5,5000,4200,800,0.27
 S04,Simulated Christchurch packing plant,ISL0661,1.0,0.8,8000,6000,1000,0.27
 S05,Simulated Hamilton dairy plant,HAM0331,1.5,1.2,10000,1800,1500,0.27

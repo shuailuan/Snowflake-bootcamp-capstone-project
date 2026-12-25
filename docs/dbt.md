@@ -75,3 +75,5 @@ In `dbt/dbt_project.yml`:
 
 - `spike_price`: NZ$300 per MWh. This is a starting choice, not an official limit.
 - `diesel_price_per_litre`: NZ$2.00, a placeholder.
+
+In `dbt/seeds/simulated_sites.csv`, the grid points are real, one in each named area, so their prices are real. The site names, power needs, generators, tanks and fuel levels are invented, and so is the fuel use of 0.27 litres per kWh.
