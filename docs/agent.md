@@ -55,7 +55,7 @@ Otherwise the language model chooses between holding and one permitted action:
 | 4 hours or more | Request the generator |
 | Less than 4 hours | Request the generator and create a refuel task |
 
-The model sees the live figures and three passages from the last two reports that were available at that moment. If its answer is unreadable or not permitted, the agent holds. Citations to passages it was not given are dropped.
+The model sees the live figures and three passages from the last two reports that were available at that moment. If the model cannot be reached, or its answer is unreadable or not permitted, the agent holds. Citations to passages it was not given are dropped.
 
 A spike gets at most one generator request per site. A held spike is reviewed again after 15 minutes. Each decision is logged with its evidence and outcome, in the same transaction as the action.
 

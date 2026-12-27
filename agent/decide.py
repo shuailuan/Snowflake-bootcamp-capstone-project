@@ -11,11 +11,13 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from snowflake.connector.errors import Error as SnowflakeError
+
 log = logging.getLogger(__name__)
 
 ANALYTICS = "BOOTCAMP.STUDENT_YIMU_CAPSTONE_ANALYTICS"
 AGENT = "BOOTCAMP.STUDENT_YIMU_CAPSTONE_AGENT"
-MODEL = "mistral-large2"
+MODEL = "claude-sonnet-4-5"
 EMBEDDING_MODEL = "snowflake-arctic-embed-l-v2.0-8k"
 
 MIN_SPIKE_MINUTES = 10  # Shorter spikes are too brief to start a generator for.
@@ -28,6 +30,7 @@ REQUEST = "request_generator"
 REQUEST_AND_REFUEL = "request_generator_and_refuel"
 
 SEARCH_TEXT = "hydro storage, gas supply, plant outages and why spot prices were high"
+NO_MODEL = "The model could not be reached."
 
 
 @dataclass(frozen=True)
@@ -174,8 +177,13 @@ def find_passages(cur, before: datetime) -> list[dict]:
     ]
 
 
-def ask_model(cur, prompt: str) -> str:
-    cur.execute("SELECT SNOWFLAKE.CORTEX.COMPLETE(%s, %s)", (MODEL, prompt))
+def ask_model(cur, prompt: str) -> str | None:
+    """The model's answer, or None if the call failed, so the agent holds instead of stopping."""
+    try:
+        cur.execute("SELECT AI_COMPLETE(%s, %s)", (MODEL, prompt))
+    except SnowflakeError as error:
+        log.warning("The model call failed, so the agent held: %s", error)
+        return None
     return cur.fetchone()[0] or ""
 
 
@@ -246,6 +254,11 @@ def review(cur, site: Site) -> None:
         return
     passages = find_passages(cur, site.price_time)
     answer = ask_model(cur, build_prompt(site, allowed, passages))
+    if answer is None:
+        # Asked again on the next update, but logged only once while it keeps failing.
+        if not previous or previous[2] != NO_MODEL:
+            act(cur, site, Decision(HOLD, "rules", NO_MODEL), passages)
+        return
     act(cur, site, read_answer(answer, allowed, passages), passages)
 
 

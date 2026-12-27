@@ -115,6 +115,18 @@ def test_a_held_spike_is_reviewed_again_after_a_wait(conn, model):
     assert rows(conn, "GENERATOR_REQUESTS") == []
 
 
+def test_a_failed_model_call_becomes_one_logged_hold(conn, monkeypatch):
+    calls = []
+    monkeypatch.setattr(decide, "find_passages", lambda cur, before: PASSAGES)
+    monkeypatch.setattr(decide, "ask_model", lambda cur, prompt: calls.append(prompt))
+    with conn.cursor() as cur:
+        for minutes in (15, 16):
+            decide.review(cur, replace(SITE, price_time=START + timedelta(minutes=minutes)))
+    assert len(calls) == 2
+    assert rows(conn, "DECISIONS", "DECISION, REASON") == [("hold", decide.NO_MODEL)]
+    assert rows(conn, "GENERATOR_REQUESTS") == []
+
+
 def test_a_blocked_spike_is_logged_once_without_asking_the_model(conn, model):
     short = replace(SITE, spike_minutes=5.0)
     with conn.cursor() as cur:
