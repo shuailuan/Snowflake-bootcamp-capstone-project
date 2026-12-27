@@ -180,7 +180,8 @@ def find_passages(cur, before: datetime) -> list[dict]:
 def ask_model(cur, prompt: str) -> str | None:
     """The model's answer, or None if the call failed, so the agent holds instead of stopping."""
     try:
-        cur.execute("SELECT AI_COMPLETE(%s, %s)", (MODEL, prompt))
+        # AI_COMPLETE returns a VARIANT, so cast it, or the answer arrives JSON-encoded twice.
+        cur.execute("SELECT AI_COMPLETE(%s, %s)::STRING", (MODEL, prompt))
     except SnowflakeError as error:
         log.warning("The model call failed, so the agent held: %s", error)
         return None
