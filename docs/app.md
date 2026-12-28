@@ -20,12 +20,15 @@ Run `sql/setup.sql` again if you ran it before the app was added. It creates one
 | Page | Shows | Needs |
 |---|---|---|
 | Overview | Row count, last refresh, state of each step, rejected records | Loaded prices; dbt for rejected records |
+| Live prices | The newest checked price at each site, a chart of recent prices, and recent spikes | Loaded prices and dbt |
 | Live replay | Prices and spikes as they arrive, measured delay | dbt, `agent.loop` and a replay |
 | Approvals | Generator requests to approve or reject | dbt and the agent |
 | Agent history | Each decision with its evidence, action, outcome and review | dbt and the agent |
 | Past spikes | Spikes at each site, and figures from the weekly reports | dbt; reports for the second table |
 
 Approving a request records your answer in `GENERATOR_REQUESTS`. It does not start any equipment.
+
+The Authority publishes one price file a day, so Live prices shows the end of the last full day, not this minute. It shows only prices dbt has checked. `price_daily` runs dbt after each load; if it has not, the page says a newer day is waiting. Press **Refresh** to read again. The page does not refresh by itself, so the warehouse can suspend.
 
 ## How the delay is measured
 

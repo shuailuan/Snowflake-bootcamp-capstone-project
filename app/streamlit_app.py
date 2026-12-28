@@ -167,6 +167,112 @@ def show_rejected(rejected: pd.DataFrame) -> None:
     )
 
 
+# Live prices
+
+WINDOWS = {"Last 24 hours": 24, "Last 3 days": 72, "Last 7 days": 168}
+
+
+@st.cache_data(ttl="5m", show_spinner="Reading the newest prices")
+def cached_latest(_conn) -> pd.DataFrame:
+    return data.latest_site_prices(_conn)
+
+
+@st.cache_data(ttl="5m", show_spinner="Reading prices")
+def cached_recent(_conn, grid_point: str, hours: int) -> pd.DataFrame:
+    return data.recent_prices(_conn, grid_point, hours)
+
+
+def live_prices() -> None:
+    conn = connection()
+    st.title("Live prices")
+    st.write(
+        "The newest checked dispatch prices at each site. The Authority publishes one file a day, "
+        "so the newest prices are from the end of the last full day, not this minute."
+    )
+    if st.button("Refresh", icon=":material/refresh:"):
+        cached_latest.clear()
+        cached_recent.clear()
+
+    with needs(NEEDS_DBT):
+        latest = cached_latest(conn)
+        if latest.empty:
+            st.info("No checked prices yet. Load prices, then run `dbt build --project-dir dbt`.")
+            return
+        newest = latest["published_at"].max()
+        st.caption(f"Newest price: {newest:%d %b %Y, %H:%M}.")
+        with needs(NEEDS_SETUP):
+            if data.unchecked_day(latest, data.last_load(conn)["newest_day"]):
+                st.warning(
+                    "A newer day is loaded but not checked yet. "
+                    "Run `dbt build --project-dir dbt`, or let `price_daily` run it."
+                )
+
+        spiking = latest["price"] >= latest["spike_price"]
+        above_diesel = latest["price"] > latest["diesel_cost_per_mwh"]
+        highest = latest.loc[latest["price"].idxmax()]
+        columns = st.columns(4)
+        columns[0].metric("Newest price time", f"{newest:%d %b %H:%M}")
+        columns[1].metric("Sites in a spike", f"{int(spiking.sum())} of {len(latest)}")
+        columns[2].metric("Above diesel cost", f"{int(above_diesel.sum())} of {len(latest)}")
+        columns[3].metric(
+            "Highest price now", money(highest["price"], 2), highest["site_name"], delta_color="off"
+        )
+
+        left, right = st.columns(2)
+        names = latest.set_index("site_id")["site_name"]
+        site_id = left.selectbox("Site", names.index, format_func=names.get)
+        window = right.selectbox("Period", list(WINDOWS))
+        site = latest.set_index("site_id").loc[site_id]
+        hours = WINDOWS[window]
+        st.subheader(f"Price at {site['site_name']}")
+        prices = cached_recent(conn, site["grid_point"], hours)
+        st.altair_chart(price_chart(prices, site, by_day=hours > 24), width="stretch")
+
+        st.subheader("All sites")
+        st.dataframe(
+            pd.DataFrame(
+                {
+                    "Site": latest["site_name"],
+                    "Grid point": latest["grid_point"],
+                    "Status": ["▲ Spike" if s else "Normal" for s in spiking],
+                    "Price per MWh": latest["price"],
+                    "Diesel cost per MWh": latest["diesel_cost_per_mwh"],
+                    "Above diesel": above_diesel,
+                    "Fuel hours left": latest["fuel_hours_available"],
+                }
+            ),
+            hide_index=True,
+            column_config={
+                "Price per MWh": MONEY,
+                "Diesel cost per MWh": MONEY,
+                "Fuel hours left": st.column_config.NumberColumn(format="%.1f"),
+            },
+        )
+
+        st.subheader("Spikes in this period")
+        spikes = data.past_spikes(conn)
+        spikes = spikes[spikes["started_at"] > newest - pd.Timedelta(hours=hours)]
+        if spikes.empty:
+            st.write("No spikes at these sites in this period.")
+        else:
+            st.dataframe(
+                spikes[["site_name", "started_at", "duration_minutes", "peak_price"]].rename(
+                    columns={
+                        "site_name": "Site",
+                        "started_at": "Started",
+                        "duration_minutes": "Minutes",
+                        "peak_price": "Peak price per MWh",
+                    }
+                ),
+                hide_index=True,
+                column_config={
+                    "Started": WHEN,
+                    "Minutes": st.column_config.NumberColumn(format="%.0f"),
+                    "Peak price per MWh": MONEY,
+                },
+            )
+
+
 # Live replay
 
 
@@ -272,8 +378,11 @@ def show_replay(conn, replay_id: str, sent: pd.DataFrame, site_picker) -> None:
     )
 
 
-def price_chart(prices: pd.DataFrame, site: pd.Series) -> alt.LayerChart:
-    x = alt.X("published_at:T", title=None, axis=alt.Axis(format="%H:%M", grid=False, tickCount=8))
+def price_chart(prices: pd.DataFrame, site: pd.Series, *, by_day: bool = False) -> alt.LayerChart:
+    axis_format, hover_format = ("%d %b %H:%M", "%d %b %H:%M") if by_day else ("%H:%M", "%H:%M:%S")
+    x = alt.X(
+        "published_at:T", title=None, axis=alt.Axis(format=axis_format, grid=False, tickCount=8)
+    )
     y = alt.Y("price:Q", title="NZ$ per MWh", axis=alt.Axis(gridColor=GRID, domain=False))
     limits = pd.DataFrame(
         {
@@ -288,7 +397,7 @@ def price_chart(prices: pd.DataFrame, site: pd.Series) -> alt.LayerChart:
         nearest=True, on="pointerover", encodings=["x"], empty=False, clear="pointerout"
     )
     tooltip = [
-        alt.Tooltip("published_at:T", title="Published", format="%H:%M:%S"),
+        alt.Tooltip("published_at:T", title="Published", format=hover_format),
         alt.Tooltip("price:Q", title="NZ$ per MWh", format=",.2f"),
     ]
     line = alt.Chart(prices).encode(x=x, y=y)
@@ -611,6 +720,7 @@ st.set_page_config(page_title="Electricity price spikes", page_icon="⚡", layou
 page = st.navigation(
     [
         st.Page(overview, title="Overview", icon=":material/home:", default=True),
+        st.Page(live_prices, title="Live prices", icon=":material/bolt:"),
         st.Page(live, title="Live replay", icon=":material/show_chart:"),
         st.Page(approvals, title="Approvals", icon=":material/task_alt:"),
         st.Page(history, title="Agent history", icon=":material/history:"),

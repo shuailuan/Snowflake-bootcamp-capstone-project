@@ -54,6 +54,25 @@ python -m ingest.prices
 
 Then unpause `price_daily`. It runs at 8:00 am New Zealand time, loads the newest file, and reloads any file from the last seven days that the Authority has revised.
 
+## Checking prices with dbt in Airflow
+
+After loading, `price_daily` and `price_backfill` run `dbt build` on the price models, so the app and agent see the new files. It leaves out the live models, which belong to replays, and the report models, which get their own dbt run after `report_weekly`. A failed dbt test fails the task and is not retried.
+
+dbt runs in its own Python environment inside the container, because its packages can clash with Airflow's. With the Astro CLI, add this line to the Astro project's `Dockerfile`, below `FROM`:
+
+```dockerfile
+RUN python -m venv dbt_venv && dbt_venv/bin/pip install --no-cache-dir dbt-core dbt-snowflake
+```
+
+Put a `profiles.yml` next to `connections.toml` in the mounted secrets folder. It is the profile from [Run dbt](dbt.md), with the key's path inside the container. Then add these to the Astro project's `.env`:
+
+```
+CAPSTONE_DBT=/usr/local/airflow/dbt_venv/bin/dbt
+DBT_PROFILES_DIR=/usr/local/airflow/snowflake
+```
+
+Use the same dbt version as on your computer. Versions can name tables differently, and a second set of tables would hide the first.
+
 ## Stopping and repeating
 
 - A month's rows and its file log are saved in one transaction. If a run stops, run it again: finished files are skipped.

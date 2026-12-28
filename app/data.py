@@ -290,6 +290,52 @@ def review_request(conn, request_id: str, *, approve: bool, reviewer: str) -> bo
         return cur.rowcount == 1
 
 
+# Live prices
+
+
+def latest_site_prices(conn) -> pd.DataFrame:
+    """The newest checked dispatch price at each site."""
+    df = query(
+        conn,
+        f"""
+        SELECT S.SITE_ID, S.SITE_NAME, S.GRID_POINT, P.PUBLISHED_AT, P.PRICE, S.SPIKE_PRICE,
+               S.DIESEL_COST_PER_MWH, S.FUEL_HOURS_AVAILABLE
+        FROM {ANALYTICS}.DIM_SITES S
+        INNER JOIN {ANALYTICS}.FCT_DISPATCH_PRICES P
+            ON P.GRID_POINT = S.GRID_POINT AND NOT P.IS_FORECAST_PRICE
+        QUALIFY ROW_NUMBER() OVER (PARTITION BY S.SITE_ID ORDER BY P.PUBLISHED_AT DESC) = 1
+        ORDER BY S.SITE_ID
+        """,
+    )
+    columns = ("price", "spike_price", "diesel_cost_per_mwh", "fuel_hours_available")
+    return in_nz(numbers(df, *columns), "published_at")
+
+
+def recent_prices(conn, grid_point: str, hours: int) -> pd.DataFrame:
+    """Prices in the last hours of data. Prices arrive daily, so this ends at the newest one."""
+    df = query(
+        conn,
+        f"""
+        WITH PRICES AS (
+            SELECT PUBLISHED_AT, PRICE FROM {ANALYTICS}.FCT_DISPATCH_PRICES
+            WHERE GRID_POINT = %s AND NOT IS_FORECAST_PRICE
+        )
+        SELECT PUBLISHED_AT, PRICE FROM PRICES
+        WHERE PUBLISHED_AT > (SELECT DATEADD('hour', -%s, MAX(PUBLISHED_AT)) FROM PRICES)
+        ORDER BY PUBLISHED_AT
+        """,
+        (grid_point, hours),
+    )
+    return in_nz(numbers(df, "price"), "published_at")
+
+
+def unchecked_day(latest: pd.DataFrame, newest_loaded_day) -> bool:
+    """True when a day is loaded but dbt has not checked it yet."""
+    if latest.empty or pd.isna(newest_loaded_day):
+        return False
+    return pd.Timestamp(newest_loaded_day).date() > latest["published_at"].max().date()
+
+
 # Past spikes and reports
 
 

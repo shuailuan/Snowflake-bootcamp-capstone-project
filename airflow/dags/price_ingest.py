@@ -1,10 +1,12 @@
-"""Airflow jobs that run the loader in ingest/prices.py.
+"""Airflow jobs that run the loader in ingest/prices.py, then check the prices with dbt.
 
 price_backfill  run by hand; loads the last three years, one task per month
 price_daily     runs each morning; loads new files and any the source has revised
 """
 
+import logging
 import os
+import subprocess
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -18,13 +20,29 @@ except ImportError:  # Airflow 2
     from airflow.models.param import Param
 
 # The repository root. Set CAPSTONE_HOME if this file is copied to another DAGs folder.
-sys.path.insert(0, os.getenv("CAPSTONE_HOME") or str(Path(__file__).resolve().parents[2]))
+REPO = Path(os.getenv("CAPSTONE_HOME") or Path(__file__).resolve().parents[2])
+sys.path.insert(0, str(REPO))
 
 from ingest import prices
 
+log = logging.getLogger(__name__)
 NZ = pendulum.timezone("Pacific/Auckland")
 DEFAULT_ARGS = {"retries": 3, "retry_delay": timedelta(minutes=2)}
 OPTIONAL_DATE = {"type": ["null", "string"], "format": "date"}
+# dbt lives in its own Python environment, because its packages can clash with Airflow's.
+DBT = os.getenv("CAPSTONE_DBT", "dbt")
+# Live models belong to replays. Report models parse PDFs, which is charged per page, and
+# report_weekly is followed by its own dbt run.
+DBT_BUILD = ["build", "--exclude", "tag:live", "stg_report_pages+"]
+
+
+def check_prices() -> None:
+    """Build and test the price models, so the app and agent see the files just loaded."""
+    command = [DBT, *DBT_BUILD, "--project-dir", str(REPO / "dbt")]
+    result = subprocess.run(command, check=False, capture_output=True, text=True)
+    log.info("%s", result.stdout[-10000:])
+    if result.returncode != 0:
+        raise RuntimeError(f"dbt build failed:\n{result.stderr[-3000:]}")
 
 
 @dag(
@@ -60,7 +78,7 @@ def price_backfill():
                 conn, date.fromisoformat(month["start"]), date.fromisoformat(month["end"])
             )
 
-    load_month.expand(month=list_months())
+    load_month.expand(month=list_months()) >> task(check_prices, retries=0)()
 
 
 @dag(
@@ -78,7 +96,8 @@ def price_daily():
         with prices.connect() as conn:
             return prices.load_range(conn, end - timedelta(days=6), end, recheck=True)
 
-    load_last_week()
+    # A failed dbt test means bad data, so it is not retried.
+    load_last_week() >> task(check_prices, retries=0)()
 
 
 price_backfill()

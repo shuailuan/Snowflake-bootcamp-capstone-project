@@ -72,3 +72,52 @@ def test_last_load_ignores_files_the_source_does_not_have(conn):
     assert (load["files"], load["missing_files"]) == (1, 1)
     assert str(load["newest_day"])[:10] == "2026-07-01"
     assert load["loaded_at"] == pd.Timestamp("2026-07-03 08:00")
+
+
+def checked_prices(conn, *rows):
+    """Rows are (grid point, UTC publish time, price, forecast). Two sites watch them."""
+    cur = conn.cursor()
+    cur.execute(f"CREATE SCHEMA IF NOT EXISTS {ANALYTICS}")
+    cur.execute(
+        f"CREATE TABLE {ANALYTICS}.DIM_SITES AS SELECT * FROM VALUES "
+        "('S01', 'Site one', 'OTA2201', 300, 540, 24.0), "
+        "('S02', 'Site two', 'BLN0331', 300, 540, 2.5) "
+        "AS T (SITE_ID, SITE_NAME, GRID_POINT, SPIKE_PRICE, DIESEL_COST_PER_MWH, "
+        "FUEL_HOURS_AVAILABLE)"
+    )
+    cur.execute(
+        f"CREATE TABLE {ANALYTICS}.FCT_DISPATCH_PRICES "
+        "(GRID_POINT VARCHAR, PUBLISHED_AT TIMESTAMP_NTZ, PRICE FLOAT, IS_FORECAST_PRICE BOOLEAN)"
+    )
+    cur.executemany(f"INSERT INTO {ANALYTICS}.FCT_DISPATCH_PRICES VALUES (%s, %s, %s, %s)", rows)
+
+
+def test_latest_prices_skip_forecasts_and_use_nz_time(conn):
+    checked_prices(
+        conn,
+        ("OTA2201", "2026-12-26 10:00:00", 120.0, False),
+        ("OTA2201", "2026-12-26 10:55:00", 410.0, False),
+        ("OTA2201", "2026-12-26 11:30:00", 999.0, True),
+        ("BLN0331", "2026-12-26 09:00:00", 80.0, False),
+    )
+    latest = data.latest_site_prices(conn)
+    assert latest["price"].tolist() == [410.0, 80.0]
+    assert latest["published_at"].iloc[0] == pd.Timestamp("2026-12-26 23:55")
+
+
+def test_recent_prices_end_at_the_newest_price_not_now(conn):
+    checked_prices(
+        conn,
+        ("OTA2201", "2026-12-24 08:00:00", 1.0, False),
+        ("OTA2201", "2026-12-25 12:00:00", 2.0, False),
+        ("OTA2201", "2026-12-26 10:00:00", 3.0, False),
+    )
+    assert data.recent_prices(conn, "OTA2201", 24)["price"].tolist() == [2.0, 3.0]
+    assert data.recent_prices(conn, "OTA2201", 72)["price"].tolist() == [1.0, 2.0, 3.0]
+
+
+def test_a_loaded_day_that_dbt_has_not_checked_is_flagged():
+    latest = pd.DataFrame({"published_at": [pd.Timestamp("2026-12-26 23:55")]})
+    assert data.unchecked_day(latest, pd.Timestamp("2026-12-27"))
+    assert not data.unchecked_day(latest, pd.Timestamp("2026-12-26"))
+    assert not data.unchecked_day(latest.iloc[0:0], pd.Timestamp("2026-12-27"))
