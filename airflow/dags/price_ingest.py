@@ -42,7 +42,8 @@ def check_prices() -> None:
     result = subprocess.run(command, check=False, capture_output=True, text=True)
     log.info("%s", result.stdout[-10000:])
     if result.returncode != 0:
-        raise RuntimeError(f"dbt build failed:\n{result.stderr[-3000:]}")
+        # dbt prints its errors with the rest of its output, not on stderr.
+        raise RuntimeError(f"dbt build failed:\n{(result.stdout + result.stderr)[-3000:]}")
 
 
 @dag(
