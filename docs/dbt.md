@@ -13,6 +13,8 @@ dbt reads `DISPATCH_PRICES` and builds the tables that the agent and app will us
 | `dim_sites` | simulated site | Generator, tank and diesel cost |
 | `fct_site_decision_inputs` | site and spike | Grid price against diesel cost, in hindsight |
 
+The report models are described in [Load reports](reports.md). The live models, `int_events_checked`, `fct_live_prices`, `fct_live_site_status` and `quarantine_events`, check replayed prices for the agent and are tagged `live`.
+
 ## Set up
 
 Install dbt in its own Python environment, because its packages can clash with Airflow's:
@@ -21,7 +23,7 @@ Install dbt in its own Python environment, because its packages can clash with A
 pip install dbt-core dbt-snowflake
 ```
 
-The project needs dbt Core 1.8 or later and was tested on 1.12. Add this profile to `~/.dbt/profiles.yml`, outside the repository:
+The project needs dbt 1.8 or later, and was run on 1.12 and 2.0. Add this profile to `~/.dbt/profiles.yml`, outside the repository:
 
 ```yaml
 electricity_spikes:
@@ -32,12 +34,17 @@ electricity_spikes:
       account: <your account identifier>
       user: <your user>
       private_key_path: <full path to your .p8 key>
+      private_key_passphrase: <passphrase, if the key has one; otherwise delete this line>
       role: <the role that ran setup.sql>
       warehouse: <your warehouse>
       database: BOOTCAMP
       schema: STUDENT_YIMU_CAPSTONE_ANALYTICS
       threads: 4
 ```
+
+dbt creates the `STUDENT_YIMU_CAPSTONE_ANALYTICS` schema on its first run.
+
+Keep each model's file name as it is. dbt names each table after its file, and the app and agent look for these names.
 
 ## Run
 
@@ -48,7 +55,7 @@ dbt debug --project-dir dbt
 dbt build --project-dir dbt
 ```
 
-`dbt build` loads the simulated sites, builds the models and runs the tests. Later runs only recheck files that are new or revised.
+`dbt build` loads the simulated sites, builds the models and runs the tests. Later runs only recheck files that are new or revised. It also parses and embeds any weekly reports that are loaded; to leave those out, add `--exclude stg_report_pages+`.
 
 Volume proof, for the submission:
 

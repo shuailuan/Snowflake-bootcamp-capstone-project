@@ -1,0 +1,3 @@
+.\.venv\Scripts\Activate.ps1
+pip install -r app/requirements.txt     # only needed the first time
+streamlit run app/streamlit_app.py

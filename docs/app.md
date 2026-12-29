@@ -1,6 +1,6 @@
 # Running the app
 
-The Streamlit app reads Snowflake through the same `capstone` connection as the loader. It opens at any stage: a page whose tables are missing says which command to run.
+The Streamlit app reads Snowflake through the same `capstone` connection as the loader, so set `SNOWFLAKE_HOME` here too if your `connections.toml` is not in the default place. It opens at any stage: a page whose tables are missing says which command to run.
 
 ## Run
 

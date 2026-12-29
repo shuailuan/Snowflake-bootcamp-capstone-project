@@ -40,7 +40,7 @@ Cylinders are Snowflake tables. The files come from the Electricity Authority.
 
 | Part | Folder | Guide |
 |---|---|---|
-| Three years of prices, loaded by Airflow | `ingest/`, `airflow/` | [Load prices](docs/ingestion.md) |
+| Prices for 2026 to date, loaded by Airflow | `ingest/`, `airflow/` | [Load prices](docs/ingestion.md) |
 | Cleaning, tests, quarantine and spikes in dbt | `dbt/` | [Run dbt](docs/dbt.md) |
 | Weekly PDF reports, parsed and embedded | `ingest/`, `dbt/models/reports/` | [Load reports](docs/reports.md) |
 | Live replay and the agent | `ingest/`, `dbt/models/live/`, `agent/` | [Run the agent](docs/agent.md) |
@@ -48,7 +48,13 @@ Cylinders are Snowflake tables. The files come from the Electricity Authority.
 
 ## Start here
 
-You need Python 3.11 or later, a Snowflake account and dbt Core. Airflow is optional for a first run.
+You need:
+
+- Python 3.11 or later, and dbt 1.8 or later with the Snowflake adapter. Airflow is optional for a first run.
+- A Snowflake user that signs in with a key pair, and a role that can create schemas in the `BOOTCAMP` database.
+- Access to Snowflake Cortex AI for that role: `AI_PARSE_DOCUMENT` and `AI_EMBED` for the reports, and `AI_COMPLETE` with `claude-sonnet-4-5` for the agent.
+
+The database and schema names (`BOOTCAMP`, `STUDENT_YIMU_CAPSTONE`, `STUDENT_YIMU_CAPSTONE_AGENT` and `STUDENT_YIMU_CAPSTONE_ANALYTICS`) are this project's own. To run it in another account, use a role that can create them, or replace them throughout.
 
 1. Follow the setup in [Load prices](docs/ingestion.md), then load July 2026.
 2. Build and test the price models with [dbt](docs/dbt.md).
@@ -56,7 +62,7 @@ You need Python 3.11 or later, a Snowflake account and dbt Core. Airflow is opti
 4. Replay a spike and [run the agent](docs/agent.md).
 5. Open the [app](docs/app.md). It also works before the other steps are done.
 
-Keep credentials out of this repository. Both guides use settings files in your home folder.
+Keep credentials out of this repository. The guides use settings files in your home folder.
 
 ## Tests
 
@@ -64,3 +70,5 @@ Keep credentials out of this repository. Both guides use settings files in your 
 pip install -r requirements-dev.txt
 pytest
 ```
+
+The tests need no Snowflake account. They run the project's SQL against a local stand-in.

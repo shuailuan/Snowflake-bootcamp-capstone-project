@@ -18,7 +18,7 @@ dbt build --project-dir dbt --select stg_report_pages+
 
 The 12 reports are the four newest and the four that came before each replay day, about 220 pages. Snowflake charges for each page parsed. Pages are kept after parsing, even with `--full-refresh`.
 
-The Airflow job `report_weekly` loads new reports every Thursday at noon New Zealand time. Run `dbt build` after it.
+In Airflow, trigger `report_weekly` with `initial` set to true instead of the first command. After that, it loads new reports every Thursday at noon New Zealand time. Run the same `dbt build` command after each run, so the new reports are parsed and embedded.
 
 Your Snowflake role needs access to Cortex AI. The models use `AI_PARSE_DOCUMENT` and `AI_EMBED`. If they are not available, build everything else with:
 

@@ -13,7 +13,13 @@ ingest/replay.py -> PRICE_EVENTS -> dbt live models and tests -> agent/decide.py
 
 First finish the steps in [Load prices](ingestion.md), [Run dbt](dbt.md) and [Load reports](reports.md). Run `sql/setup.sql` again if you ran it before the agent tables were added.
 
-In one terminal, start the agent:
+The agent asks `claude-sonnet-4-5` through Snowflake's `AI_COMPLETE`, so your role needs access to that model. The model is set as `MODEL` in `agent/decide.py`. If it is retired or not available in your region, choose another that `AI_COMPLETE` accepts. To check access:
+
+```sql
+SELECT AI_COMPLETE('claude-sonnet-4-5', 'Reply with OK.');
+```
+
+In one terminal, start the agent, and keep it running through the replays:
 
 ```
 python -m agent.loop
@@ -27,11 +33,13 @@ In a second terminal, start a replay:
 python -m ingest.replay --day 2024-08-14 --start 05:00 --end 06:00 --bad-records
 ```
 
-This sends one price update every 30 seconds. Change the pace with `--seconds`. Then replay the short spike:
+This sends one price update every 30 seconds, and each update moves the replayed clock on by about 4 minutes. Change the pace with `--seconds`. The August spike lasts the whole hour. Once it has lasted 10 minutes of replayed time, about two minutes after you start, the model decides, and generator requests appear on the Approvals page. Then replay the short spike:
 
 ```
 python -m ingest.replay --day 2026-07-11 --start 18:20 --end 19:10
 ```
+
+This spike is shorter. The rules hold for its first 10 minutes of replayed time, then the model decides. Reports from that time show hydro storage well above average, so it is likely to hold, but that is the model's choice, not a rule.
 
 Watch it in the [app](app.md), or see what the agent did in SQL:
 
@@ -63,4 +71,4 @@ A generator request stays `PENDING` until a person approves it. Nothing here con
 
 ## Bad records
 
-`--bad-records` adds three faults to the third event: a repeated price, a missing price and an impossible price of NZ$9,999,999. All three should appear in `QUARANTINE_EVENTS`.
+`--bad-records` adds three faults to the third event: a repea
