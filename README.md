@@ -64,6 +64,12 @@ The database and schema names (`BOOTCAMP`, `STUDENT_YIMU_CAPSTONE`, `STUDENT_YIM
 
 Keep credentials out of this repository. The guides use settings files in your home folder.
 
+## Submission evidence
+
+- [Evidence](docs/evidence.md): the million-row query and result, dbt test results, what happens when a quality check fails, a sample agent action, measured latency, and one extracted field traced to its source file.
+- [Demo script](docs/demo.md): the steps the demo follows.
+- Demo video: add the link here.
+
 ## Tests
 
 ```
